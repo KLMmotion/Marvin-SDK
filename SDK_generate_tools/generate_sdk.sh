@@ -208,7 +208,42 @@ run_linux_auto_compile() {
   fi
 
   echo "Building Marvin SDK: ${SDK_ROOT}/makefile"
+  rm -f "${SDK_LIB_SRC}"
   make -C "${SDK_ROOT}" -f makefile
+}
+
+validate_library_architecture() {
+  local architecture="$1"
+  local machine
+  local expected
+
+  if ! command -v readelf >/dev/null 2>&1; then
+    echo "Warning: readelf is not available; skipping libMarvinSDK.so architecture validation." >&2
+    return
+  fi
+
+  machine="$(readelf -h "${SDK_LIB_SRC}" | awk -F: '/Machine:/ { sub(/^[[:space:]]+/, "", $2); print $2; exit }')"
+
+  case "${architecture}" in
+    amd64)
+      expected="Advanced Micro Devices X86-64"
+      ;;
+    arm64)
+      expected="AArch64"
+      ;;
+    *)
+      return
+      ;;
+  esac
+
+  if [[ "${machine}" != "${expected}" ]]; then
+    echo "libMarvinSDK.so architecture mismatch." >&2
+    echo "  package architecture: ${architecture}" >&2
+    echo "  expected ELF machine: ${expected}" >&2
+    echo "  actual ELF machine:   ${machine}" >&2
+    echo "Rebuild inside the target architecture container, or omit --no-compile." >&2
+    exit 1
+  fi
 }
 
 install_headers() {
@@ -396,6 +431,7 @@ build_deb_package() {
   local package_file
 
   architecture="$(detect_architecture)"
+  validate_library_architecture "${architecture}"
   package_root="$(mktemp -d)"
   chmod 0755 "${package_root}"
   debian_dir="${package_root}/DEBIAN"
