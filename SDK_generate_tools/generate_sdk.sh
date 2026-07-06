@@ -16,14 +16,15 @@ OUTPUT_DIR="${PROJECT_ROOT}"
 PACKAGE_NAME="marvin-sdk"
 PACKAGE_VERSION=""
 PACKAGE_VERSION_SET=0
+PACKAGE_LABEL=""
 MAINTAINER="Marvin <support@marvin.local>"
 ARCHITECTURE=""
 
 usage() {
   cat <<'USAGE'
 Usage:
-  ./SDK_generate_tools/generate_sdk.sh [--prefix /usr/local] [--sdk-root /path/to/contrlSDK100343001] [--output-dir .]
-  ./SDK_generate_tools/generate_sdk.sh --install [--prefix /usr/local] [--sdk-root /path/to/contrlSDK100343001]
+  ./SDK_generate_tools/generate_sdk.sh [--prefix /usr/local] [--sdk-root /path/to/contrlSDK100390001] [--output-dir .]
+  ./SDK_generate_tools/generate_sdk.sh --install [--prefix /usr/local] [--sdk-root /path/to/contrlSDK100390001]
   ./SDK_generate_tools/generate_sdk.sh --version [--prefix /usr/local]
 
 Runs the Marvin control SDK makefile first, then builds a Debian package for
@@ -35,9 +36,10 @@ Defaults:
   --output-dir      project root directory
   --package-name    marvin-sdk
   --package-version auto-detected from Robot.h SDK_VERSION
+  --package-label   auto-detected as "mit" on the MIT branch
 
 After package install:
-  sudo apt install ./marvin-sdk_100343001_amd64.deb
+  sudo apt install ./marvin-sdk_100390001+mit_amd64.deb
   marvin-sdk-version
 
 CMake override examples:
@@ -90,6 +92,10 @@ while [[ $# -gt 0 ]]; do
       PACKAGE_VERSION_SET=1
       shift 2
       ;;
+    --package-label)
+      PACKAGE_LABEL="$2"
+      shift 2
+      ;;
     --maintainer)
       MAINTAINER="$2"
       shift 2
@@ -123,7 +129,7 @@ if [[ -z "${SDK_ROOT}" ]]; then
 fi
 
 if [[ -z "${SDK_ROOT}" ]]; then
-  echo "Missing Marvin SDK root. Use --sdk-root /path/to/contrlSDK100343001." >&2
+  echo "Missing Marvin SDK root. Use --sdk-root /path/to/contrlSDK100390001." >&2
   exit 1
 fi
 
@@ -185,6 +191,69 @@ detect_package_version() {
   fi
 
   echo "1.0.0"
+}
+
+detect_git_branch() {
+  if command -v git >/dev/null 2>&1; then
+    git -C "${PROJECT_ROOT}" rev-parse --abbrev-ref HEAD 2>/dev/null || true
+    return
+  fi
+
+  local git_dir="${PROJECT_ROOT}/.git"
+  local head_file
+  local head
+
+  if [[ -f "${git_dir}" ]]; then
+    git_dir="$(awk '/^gitdir:/ { print $2; exit }' "${git_dir}")"
+    if [[ "${git_dir}" != /* ]]; then
+      git_dir="${PROJECT_ROOT}/${git_dir}"
+    fi
+  fi
+
+  head_file="${git_dir}/HEAD"
+  if [[ ! -f "${head_file}" ]]; then
+    return
+  fi
+
+  IFS= read -r head < "${head_file}" || return
+  if [[ "${head}" == ref:\ refs/heads/* ]]; then
+    echo "${head#ref: refs/heads/}"
+  fi
+}
+
+detect_package_label() {
+  local branch
+  branch="$(detect_git_branch)"
+  if [[ "${branch,,}" == "mit" ]]; then
+    echo "mit"
+  fi
+}
+
+normalize_package_label() {
+  PACKAGE_LABEL="${PACKAGE_LABEL,,}"
+}
+
+validate_package_label() {
+  if [[ -z "${PACKAGE_LABEL}" ]]; then
+    return
+  fi
+
+  if [[ ! "${PACKAGE_LABEL}" =~ ^[a-z0-9.+~]+$ ]]; then
+    echo "Invalid package label: ${PACKAGE_LABEL}" >&2
+    echo "Use only letters, digits, '.', '+', or '~'." >&2
+    exit 2
+  fi
+}
+
+apply_package_label() {
+  local version="$1"
+
+  if [[ -z "${PACKAGE_LABEL}" || "${version}" == *"${PACKAGE_LABEL}"* ]]; then
+    echo "${version}"
+    return
+  fi
+
+  echo "${version}+${PACKAGE_LABEL}"
 }
 
 run_linux_auto_compile() {
@@ -266,9 +335,15 @@ write_version_source() {
 #include <iostream>
 #include "Robot.h"
 
+#ifndef MARVIN_SDK_PACKAGE_VERSION
+#define MARVIN_SDK_STRINGIFY_INNER(value) #value
+#define MARVIN_SDK_STRINGIFY(value) MARVIN_SDK_STRINGIFY_INNER(value)
+#define MARVIN_SDK_PACKAGE_VERSION MARVIN_SDK_STRINGIFY(SDK_VERSION)
+#endif
+
 int main()
 {
-    std::cout << "Marvin SDK version: " << SDK_VERSION << std::endl;
+    std::cout << "Marvin SDK version: " << MARVIN_SDK_PACKAGE_VERSION << std::endl;
     return 0;
 }
 CPP
@@ -283,6 +358,7 @@ build_version_tool() {
 
   write_version_source "${tmpdir}/marvin_sdk_version.cpp"
   g++ -std=c++17 -DCMPL_LIN "${tmpdir}/marvin_sdk_version.cpp" \
+    "-DMARVIN_SDK_PACKAGE_VERSION=\"${PACKAGE_VERSION}\"" \
     -I"${include_root}" \
     -o "${output}"
   rm -rf "${tmpdir}"
@@ -464,6 +540,14 @@ build_deb_package() {
 if [[ "${PACKAGE_VERSION_SET}" -eq 0 ]]; then
   PACKAGE_VERSION="$(detect_package_version)"
 fi
+
+if [[ -z "${PACKAGE_LABEL}" ]]; then
+  PACKAGE_LABEL="$(detect_package_label)"
+fi
+
+normalize_package_label
+validate_package_label
+PACKAGE_VERSION="$(apply_package_label "${PACKAGE_VERSION}")"
 
 case "${MODE}" in
   package)

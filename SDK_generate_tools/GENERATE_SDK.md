@@ -19,19 +19,19 @@
 当前目录结构下，脚本会自动找到：
 
 ```text
-contrlSDK100343001
+contrlSDK100390001
 ```
 
 生成的 deb 默认放在仓库根目录，例如：
 
 ```text
-marvin-sdk_100343001_amd64.deb
+marvin-sdk_100390001+mit_amd64.deb
 ```
 
 安装：
 
 ```bash
-sudo apt install ./marvin-sdk_100343001_amd64.deb
+sudo apt install ./marvin-sdk_100390001+mit_amd64.deb
 ```
 
 安装后验证：
@@ -65,7 +65,7 @@ sudo apt install build-essential make dpkg-dev
 生成结果示例：
 
 ```text
-dist/marvin-sdk_100343001_amd64.deb
+dist/marvin-sdk_100390001+mit_amd64.deb
 ```
 
 ### 跳过自动编译，只打包现有 so
@@ -74,14 +74,14 @@ dist/marvin-sdk_100343001_amd64.deb
 ./SDK_generate_tools/generate_sdk.sh --no-compile
 ```
 
-适用于已经手动运行过 `make -C contrlSDK100343001 -f makefile`，只想重新生成 deb 的情况。
+适用于已经手动运行过 `make -C contrlSDK100390001 -f makefile`，只想重新生成 deb 的情况。
 
 ### 指定 SDK 根目录
 
 `--sdk-root` 指向控制 SDK 目录：
 
 ```bash
-./SDK_generate_tools/generate_sdk.sh --sdk-root contrlSDK100343001
+./SDK_generate_tools/generate_sdk.sh --sdk-root contrlSDK100390001
 ```
 
 ### 指定安装前缀
@@ -109,7 +109,22 @@ MARVIN_SDK_ROOT=/opt/marvinsdk colcon build
 ### 指定包名或版本号
 
 ```bash
-./SDK_generate_tools/generate_sdk.sh --package-name marvin-sdk --package-version 100343001
+./SDK_generate_tools/generate_sdk.sh --package-name marvin-sdk --package-version 100390001
+```
+
+### 指定或自动追加 package label
+
+在 `MIT` 分支执行时，脚本会自动追加 `mit` label：
+
+```text
+marvin-sdk_100390001+mit_amd64.deb
+Marvin SDK version: 100390001+mit
+```
+
+也可以显式指定：
+
+```bash
+./SDK_generate_tools/generate_sdk.sh --package-label mit
 ```
 
 如果不指定 `--package-version`，当前脚本会优先从：
@@ -124,7 +139,7 @@ contrlSDK*/Robot.h
 SDK_VERSION
 ```
 
-如果没有读到这个宏，才会从路径里的 SDK 目录名，例如 `contrlSDK100343001`，取 `100343001` 作为版本号。
+如果没有读到这个宏，才会从路径里的 SDK 目录名，例如 `contrlSDK100390001`，取 `100390001` 作为版本号。
 
 ## 直接安装模式
 
@@ -154,7 +169,7 @@ SDK_VERSION
 
 ```bash
 ./SDK_generate_tools/generate_sdk.sh
-sudo apt install ./marvin-sdk_100343001_amd64.deb
+sudo apt install ./marvin-sdk_100390001+mit_amd64.deb
 marvin-sdk-version
 ```
 
@@ -187,6 +202,12 @@ dist/
 ./SDK_generate_tools/build_all_debs.sh --ubuntu 22.04 --arch arm64
 ```
 
+在 `MIT` 分支执行时，多架构构建同样会自动追加 `mit` label；也可以显式传入：
+
+```bash
+./SDK_generate_tools/build_all_debs.sh --package-label mit
+```
+
 在 amd64 机器上构建 arm64 需要 Docker QEMU/binfmt 支持。GitHub Actions 中已经自动配置 QEMU。
 
 ## GitHub Actions 自动构建
@@ -200,7 +221,7 @@ dist/
 触发方式：
 
 - 手动运行 `workflow_dispatch`
-- 推送 `v*` tag，例如 `v100343001`
+- 推送 `v*` tag，例如 `v100390001`
 
 Actions 会构建 6 个目标：
 

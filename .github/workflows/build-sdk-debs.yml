@@ -48,7 +48,8 @@ jobs:
         run: |
           ./SDK_generate_tools/build_all_debs.sh \
             --ubuntu "${{ matrix.ubuntu }}" \
-            --arch "${{ matrix.arch }}"
+            --arch "${{ matrix.arch }}" \
+            --package-label mit
 
       - name: Upload package artifact
         uses: actions/upload-artifact@v4
