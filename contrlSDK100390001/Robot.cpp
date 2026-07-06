@@ -1858,7 +1858,10 @@ bool CRobot::OnSetUserSpcfData_A(long data_category)
 	char name[30];
 	memset(name, 0, 30);
 	sprintf(name, "CHANNEL0");
-	OnSetIntPara(name, data_category);
+	if (OnSetIntPara(name, data_category) != 0)
+	{
+		return false;
+	}
 	if (m_InsRobot->m_LocalLogTag == true)
 		printf("[Marvin SDK]: SDK update!\n");
 	return true;
@@ -1877,7 +1880,10 @@ bool CRobot::OnSetUserSpcfData_B(long data_category)
 	char name[30];
 	memset(name, 0, 30);
 	sprintf(name, "CHANNEL1");
-	OnSetIntPara(name, data_category);
+	if (OnSetIntPara(name, data_category) != 0)
+	{
+		return false;
+	}
 	if (m_InsRobot->m_LocalLogTag == true)
 		printf("[Marvin SDK]: SDK update!\n");
 	return true;
@@ -1896,7 +1902,10 @@ bool CRobot::OnSetUserSpcfData(long data_category)
 	char name[30];
 	memset(name, 0, 30);
 	sprintf(name, "CHANNELC");
-	OnSetIntPara(name, data_category);
+	if (OnSetIntPara(name, data_category) != 0)
+	{
+		return false;
+	}
 	if (m_InsRobot->m_LocalLogTag == true)
 		printf("[Marvin SDK]: SDK update!\n");
 	return true;

@@ -3468,36 +3468,15 @@ bool FX_MITControl(char arm, double KP[7], double KD[7], double pos[7], double v
 
 bool OnSetUserSpcfData_A(long data_category)
 {
-	CRobot::OnClearSet();
-	CRobot::OnSetUserSpcfData_A(data_category);
-	if (CRobot::OnSetSendWaitResponse(TIME_OUT) < 0)
-	{
-		printf("[ERROR] OnSetUserSpcfData_A: set user specific data failed, timeout.\n");
-		return false;
-	}
-	return true;
+	return CRobot::OnSetUserSpcfData_A(data_category);
 }
 bool OnSetUserSpcfData_B(long data_category)
 {
-	CRobot::OnClearSet();
-	CRobot::OnSetUserSpcfData_B(data_category);
-	if (CRobot::OnSetSendWaitResponse(TIME_OUT) < 0)
-	{
-		printf("[ERROR] OnSetUserSpcfData_B: set user specific data failed, timeout.\n");
-		return false;
-	}
-	return true;
+	return CRobot::OnSetUserSpcfData_B(data_category);
 }
 bool OnSetUserSpcfData(long data_category)
 {
-	CRobot::OnClearSet();
-	CRobot::OnSetUserSpcfData(data_category);
-	if (CRobot::OnSetSendWaitResponse(TIME_OUT) < 0)
-	{
-		printf("[ERROR] OnSetUserSpcfData: set user specific data failed, timeout.\n");
-		return false;
-	}
-	return true;
+	return CRobot::OnSetUserSpcfData(data_category);
 }
 
 int CheckSDKTypeCompat(int *pByteOrder)
