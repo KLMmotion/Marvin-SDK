@@ -158,6 +158,10 @@ int main(int argc, char **argv)
 		return 1;
 	}
 
+	std::cout << "Set user specific data for A and B gravity torque\n";
+	OnSetUserSpcfData_A(DCSS_CMD_ARM0_GET_DATA_GRAVITY);
+	OnSetUserSpcfData_B(DCSS_CMD_ARM1_GET_DATA_GRAVITY);
+
 	std::cout << "Clear error and read servo error\n";
 	if (arm == 'A')
 	{
@@ -268,6 +272,17 @@ int main(int argc, char **argv)
 			{
 				break;
 			}
+		}
+
+		OnGetBuf(&dcss);
+		double ff_tor[7] = {0.0};
+		for (int i = 0; i < 7; ++i)
+		{
+			ff_tor[i] = dcss.m_Out[arm_index].m_EST_Joint_Firc_Dot[i];
+		}
+		if (cycles % 100 == 0)
+		{
+			Print7("dcss ff torque", ff_tor);
 		}
 
 		if (!ClearSetReady())
